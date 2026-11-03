@@ -21,7 +21,7 @@ import { onMount } from 'svelte';
     playNextAudio();
   }
 
-  function playAudioNumber(index) {
+  function playAudioNumber(index: number) {
     currentAudioIndex = index - 1;
     playNextAudio();
   }
@@ -36,7 +36,7 @@ import { onMount } from 'svelte';
     }
   }
 
-  let audioPlaylist = []; // Store audio filenames
+  let audioPlaylist: string[] = []; // Store audio filenames
   let currentAudioIndex = 0;
   let audioPlayer : HTMLAudioElement;
 
@@ -72,10 +72,10 @@ import { onMount } from 'svelte';
     <div class="episode-data">
       {#each data.episodeData as episode, index}
 
-        <p class="segments segment-{episode.type} number-{index}">{episode.text} <span class="button tiny btn-green" on:click={() => playAudioNumber(index)}>&#9658;</span></p>
+        <p class="segments segment-{episode.type} number-{index}">{episode.text} <span class="button tiny btn-green" role="button" tabindex="0" on:click={() => playAudioNumber(index)} on:keydown={(e) => e.key === 'Enter' && playAudioNumber(index)}>&#9658;</span></p>
 
       {/each}
-      
+    </div>
 
   <!-- {/if} -->
 

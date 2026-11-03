@@ -26,6 +26,18 @@ export async function checkAudioForTextAndVoice(
     voiceId: string,
     hashTextGiven: string | null = null
 ): Promise<string | null> {
+    const existingAudio = await findAudioForTextAndVoice(text, voiceId, hashTextGiven);
+    return existingAudio ? `${existingAudio.folder}/${existingAudio.id}.mp3` : null;
+}
+
+/**
+ * Like checkAudioForTextAndVoice, but returns the Audio record (only if its file exists).
+ */
+export async function findAudioForTextAndVoice(
+    text: string,
+    voiceId: string,
+    hashTextGiven: string | null = null
+) {
 
 
     let hashedText = hashString(text);
@@ -54,13 +66,13 @@ export async function checkAudioForTextAndVoice(
         // console.log('existingAudio.folder', existingAudio.folder);
         // console.log('existingAudio.id', existingAudio.id);
 
-        const existingAudioPath = path.join(AUDIO_DIR, existingAudio.folder, `${existingAudio.id}.mp3`);
+        const existingAudioPath = path.join(AUDIO_DIR, existingAudio.folder ?? '', `${existingAudio.id}.mp3`);
 
 
         console.log(`1YES Returning existing audio file: ${existingAudioPath}`);
         if (fs.existsSync(existingAudioPath)) {
             // console.log(`Returning existing audio file: ${existingAudioPath}`);
-            return `${existingAudio.folder}/${existingAudio.id}.mp3`; // Return the existing file
+            return existingAudio;
         }
 
     }

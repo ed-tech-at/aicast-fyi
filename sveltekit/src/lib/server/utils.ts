@@ -7,7 +7,7 @@ import { createHash } from 'crypto';
 // const prisma = new PrismaClient();
 
 export async function newTrackUUID() {
-  let uuid;
+  let uuid = '';
   let exists = true;
 
   while (exists) {
@@ -19,7 +19,7 @@ export async function newTrackUUID() {
 }
 
 export async function newSegmentUUID() {
-  let uuid;
+  let uuid = '';
   let exists = true;
 
   while (exists) {
@@ -31,7 +31,7 @@ export async function newSegmentUUID() {
 }
 
 export async function newAudioUUID() {
-  let uuid;
+  let uuid = '';
   let exists = true;
 
   while (exists) {
@@ -43,7 +43,7 @@ export async function newAudioUUID() {
 }
 
 export async function newUserUUID() {
-  let uuid;
+  let uuid = '';
   let exists = true;
 
   while (exists) {

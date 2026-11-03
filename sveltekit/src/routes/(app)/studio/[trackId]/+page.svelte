@@ -17,15 +17,15 @@ import Footer from '#lib/Footer.svelte';
 
   console.log('voices:', data.voices);
 
-  let audioPlaylist = []; // Store audio filenames
+  let audioPlaylist: string[] = []; // Store audio filenames
   let currentAudioIndex = 0;
   let audioPlayer : HTMLAudioElement;
 
     // Use an object to store audio in the correct order
-  let audioMap = {};
+  let audioMap: Record<number, string> = {};
 
     // When audio is loaded, store it in the correct order
-  function onAudioLoaded(position, filename) {
+  function onAudioLoaded(position: number, filename: string) {
     // console.log('Audio loaded:', position, filename);
     audioMap[position] = filename;
     // console.log('Audio audioMap:', audioMap);
@@ -401,7 +401,7 @@ import Footer from '#lib/Footer.svelte';
       <td>{new Date(episode.createdDate).toLocaleString()}</td>
       <td>{episode.studentName}</td>
       <td>
-        {#each Object.entries(JSON.parse(episode.answers)) as [question, answer]}
+        {#each Object.entries(JSON.parse(episode.answers ?? '{}')) as [question, answer]}
           <p><i style="opacity: 0.5;">{question}</i> {answer}</p>
         {/each}
       </td>

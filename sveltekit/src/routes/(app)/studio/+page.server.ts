@@ -30,7 +30,7 @@ export const load: PageServerLoad = async ({ params, cookies }) => {
 
 
     apiKeys.forEach((key) => {
-        key.key = key.key.substring(0, 15) + '***';
+        key.key = (key.key ?? '').substring(0, 15) + '***';
     });
 
     return {

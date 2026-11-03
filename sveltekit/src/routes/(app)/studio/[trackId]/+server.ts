@@ -1,13 +1,14 @@
 import { json } from '@sveltejs/kit';
 // import { PrismaClient } from '@prisma/client';
 
-import { newSegmentUUID, getMaxPosition, spaceSegmentPositionForTrack } from '#lib/server/utils.ts';
+import { spaceSegmentPositionForTrack } from '#lib/server/utils.ts';
+import { appendSegment } from '#lib/server/segments.ts';
 import { get } from 'svelte/store';
 
 import fs from 'fs';
 import path from 'path';
 
-import { checkAudioForTextAndVoice, generateAudio } from '#lib/server/audio.ts';
+import { checkAudioForTextAndVoice, findAudioForTextAndVoice, generateAudio } from '#lib/server/audio.ts';
 import { generateLLMResponse } from '#lib/server/llm.ts';
 
 const voiceIdM = "NBqeXKdZHweef6y0B67V"; // Replace with actual voice ID
@@ -100,19 +101,7 @@ export async function POST({ request, params }) {
         } else if (action == 'createSegment') {
         // console.log('createSegment!');
 
-        const position = await getMaxPosition(trackId) + 10;
-
-        const uuid = await newSegmentUUID();
-
-        const newSegment = await prisma.segment.create({
-            data: {
-                trackId: trackId,
-                id: uuid,
-                createdDate: new Date(),
-                position: position,
-                type: 'text',
-            }
-        });
+        await appendSegment(trackId);
 
         // console.log('newSegment', newSegment);
 
@@ -199,7 +188,7 @@ export async function POST({ request, params }) {
       } else if (action === "checkAudioGenerated") {
         // console.log('Checking audio cache for text:', form.text);
 
-        const existingAudio = await checkAudioForTextAndVoice(form.text, form.voiceId);
+        const existingAudio = await findAudioForTextAndVoice(form.text, form.voiceId);
 
         if (existingAudio) {
             // console.log('Audio is already generated in checkAudioGenerated:', existingAudio.id);
@@ -289,6 +278,6 @@ export async function POST({ request, params }) {
       }
 
     } catch (error) {
-        return json({ success: false, error: error.message }, { status: 500 });
+        return json({ success: false, error: error instanceof Error ? error.message : String(error) }, { status: 500 });
     }
 }

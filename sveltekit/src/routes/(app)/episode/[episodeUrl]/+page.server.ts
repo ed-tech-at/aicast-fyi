@@ -41,12 +41,12 @@ export const load: PageServerLoad = async ({ params }) => {
     const track = {
         id: episode?.track.id,
         URL: episode?.track.URL,
-        email: episode?.track.user.email,
+        email: episode?.track.user?.email,
         title: episode?.track.title,
         desc: episode?.track.desc
     }
 
-    const abuseMail = episode?.track.user.email;
+    const abuseMail = episode?.track.user?.email;
     
     const episodeAnswers = JSON.parse(episode?.answers || '{}');
 
@@ -56,8 +56,9 @@ export const load: PageServerLoad = async ({ params }) => {
     for (const segment of episode.track.segments) {
         console.log('segment', segment);
         if (segment.type === 'text') {
+            if (!segment.text) continue;
 
-            const existingAudio = await checkAudioForTextAndVoice(segment.text, episode?.voice_id);
+            const existingAudio = await checkAudioForTextAndVoice(segment.text, episode.voice_id ?? '');
 
             if (existingAudio) {
                 episodeData.push({
@@ -68,24 +69,28 @@ export const load: PageServerLoad = async ({ params }) => {
             }
         } else if (segment.type === 'ai') {
 
-            const studentAnswer = episodeAnswers[segment.studentQuestion];
+            const studentAnswer = episodeAnswers[segment.studentQuestion ?? ''];
             console.log('studentAnswer', studentAnswer);
 
             
 
+            // latest generated text for this answer (the prompt may have been edited since)
             const llmText = await prisma.lLMGeneratedText.findFirst({
-                where: { segmentId: segment.id, studentAnswer: studentAnswer, systemPrompt: episode.systemPrompt
-                    
-                 },
+                where: { segmentId: segment.id, studentAnswer: studentAnswer },
                   orderBy: { createdDate: 'desc' },
             });
 
+            if (!llmText?.result) {
+                console.log('warning: No generated text found for this segment');
+                continue;
+            }
+
             console.log('llmText for this: ', llmText.result);
-            const existingAudio = await checkAudioForTextAndVoice(llmText.result, episode?.voice_id);
+            const existingAudio = await checkAudioForTextAndVoice(llmText.result, episode.voice_id ?? '');
             if (existingAudio) {
                 episodeData.push({
                     fileName: existingAudio,
-                    text: llmText?.result,
+                    text: llmText.result,
                     type: segment.type
                 });
             } else {

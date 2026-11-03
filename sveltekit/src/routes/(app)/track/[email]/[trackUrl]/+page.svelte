@@ -27,10 +27,7 @@
 
   let voiceFileName = "";
 
-  function escapeHtml(str) {
-    if (typeof str !== 'string') {
-      return str;
-    }
+  function escapeHtml(str: string) {
     return str
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
@@ -39,7 +36,7 @@
       .replace(/'/g, '&#039;');
   }
 
-  function formatDesc(str) {
+  function formatDesc(str: string | null) {
     if (typeof str !== 'string') {
       return str;
     }
@@ -151,7 +148,7 @@
       // Extract unique questions from segments
       fragen = segments
         .filter((segment) => segment.studentQuestion?.length)
-        .map((segment) => segment.studentQuestion)
+        .map((segment) => segment.studentQuestion as string)
         .filter((frage, index, self) => self.indexOf(frage) === index); // Ensure uniqueness
     } catch (error) {
       console.error('Error fetching segments:', error);
@@ -252,8 +249,9 @@
     <form on:submit|preventDefault={createEpisode}>
     {#each fragen as frage}
       <div class="frage">
-        <label>{frage}</label>
+        <label for={`frage-${frage}`}>{frage}</label>
         <input
+          id={`frage-${frage}`}
           type="text"
           placeholder="Your answer here" required
           on:change={(event) => handleInputChange(frage, event)}

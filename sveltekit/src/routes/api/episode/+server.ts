@@ -62,8 +62,8 @@ export async function POST({ request, cookies }) {
         const segment = segments[i];
 
         if (segment.type == 'ai') {
-          const studentAnswer = fragen[segment.studentQuestion];
-          const systemPrompt = segment.systemPrompt;
+          const studentAnswer = fragen[segment.studentQuestion ?? ''];
+          const systemPrompt = segment.systemPrompt ?? '';
           const segmentId = segment.id;
 
           let { response, cached: responseCached } = await checkOrGenerateLLMResponse(systemPrompt, studentAnswer, segmentId);
@@ -73,7 +73,7 @@ export async function POST({ request, cookies }) {
           let { filename, cached } = await generateAudio(response, voiceId, voiceInt, segmentId);
 
         } else if (segment.type == 'text') {
-          let { filename, cached } = await generateAudio(segment.text, voiceId, voiceInt, segment.id);
+          let { filename, cached } = await generateAudio(segment.text ?? '', voiceId, voiceInt, segment.id);
 
         }
 
@@ -96,10 +96,14 @@ export async function POST({ request, cookies }) {
         },
       });
 
+      if (!segment) {
+        return json({ success: false, error: 'Track has no segments' }, { status: 404 });
+      }
+
       // const text = "Willkommen bei: " + segment?.track.title;
       const text = "a-i-cast track: " + segment?.track.title;
 
-      const { filename, cached } = await generateAudio(text, voiceId, voiceInt, segment?.id);
+      const { filename, cached } = await generateAudio(text, voiceId, voiceInt, segment.id);
       return json({ success: true, filename });
     }
 

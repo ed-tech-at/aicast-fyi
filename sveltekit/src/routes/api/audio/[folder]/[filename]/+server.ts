@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import fs from 'fs';
 import path from 'path';
+import { Readable } from 'stream';
 
 export async function GET({ params }) {
     const { folder, filename } = params;
@@ -13,7 +14,7 @@ export async function GET({ params }) {
         throw error(404, 'File not found');
     }
 
-    return new Response(fs.createReadStream(filePath), {
+    return new Response(Readable.toWeb(fs.createReadStream(filePath)) as ReadableStream, {
         headers: {
             'Content-Type': 'audio/mpeg', // Falls MP3, passe den Typ für andere Formate an
             'Content-Disposition': `inline; filename="${filename}"`, // Optional

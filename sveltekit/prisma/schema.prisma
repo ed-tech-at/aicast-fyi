@@ -68,8 +68,9 @@ model Track {
 
   recycleLLM Int @default(1)
 
-  episodes Episode[]
-  segments Segment[]
+  episodes   Episode[]
+  segments   Segment[]
+  oerImports OerImport[]
 }
 
 model Episode {
@@ -166,6 +167,37 @@ model User {
 
   createdAt DateTime? @default(now())
 
-  Track  Track[]
-  ApiKey ApiKey[]
+  Track      Track[]
+  ApiKey     ApiKey[]
+  OerImports OerImport[]
+}
+
+// OER material (PDF, DOCX, VTT, text ...) that an agent turns into a Track
+model OerImport {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  trackId String?
+  track   Track?  @relation(fields: [trackId], references: [id], onDelete: SetNull)
+
+  apiKeyLLMId   Int?
+  apiKeyAudioId Int?
+
+  // converting | analysing | awaiting_answers | building | done | error
+  status String @default("converting")
+
+  fileName String?
+  mimeType String?
+  markdown String? @db.Text
+
+  analysis       Json?
+  questions      Json?
+  teacherAnswers Json?
+  agentLog       Json?
+
+  error String?
 }

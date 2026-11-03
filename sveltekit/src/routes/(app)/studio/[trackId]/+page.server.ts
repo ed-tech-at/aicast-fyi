@@ -1,11 +1,10 @@
 // import { PrismaClient } from '@prisma/client';
 import type { PageServerLoad, Actions } from './$types';
-import { audio } from 'elevenlabs/api/resources/voices/resources/pvc/resources/samples';
 // import { updated } from '$app/state';
 import { requireLogin } from '#lib/server/jwt.ts';
 import type { Voice } from '@prisma/client';
 
-import { error } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 
 // const prisma = new PrismaClient();
 import { prisma } from '#lib/server/db.ts'
@@ -63,7 +62,7 @@ export const load: PageServerLoad = async ({ params, cookies }) => {
 
 
   apiKeys.forEach((key) => {
-      key.key = key.key.substring(0, 15) + '***';
+      key.key = (key.key ?? '').substring(0, 15) + '***';
       if (key.id == track.apiKeyAudioId) {
           voices = key.voices;
           
@@ -92,8 +91,8 @@ export const load: PageServerLoad = async ({ params, cookies }) => {
 	} catch (err) {
 		console.error('Load function failed:', err);
     
-    if (err?.status === 404) {
-      throw error(404, err.message || 'Track not found');
+    if (isHttpError(err, 404)) {
+      throw err;
     }
 
 		throw error(500, 'Server error');

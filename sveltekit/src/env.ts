@@ -24,5 +24,17 @@ export const variables = defineEnvVars({
 	OPENAI_API_KEY: {
 		schema: optional,
 		description: 'OpenAI API key'
+	},
+	OPENAI_MODEL: {
+		schema: optional,
+		description: 'Model for generated segment texts (default gpt-5-mini)'
+	},
+	OPENAI_AGENT_MODEL: {
+		schema: optional,
+		description: 'Model for OER analysis and the track building agent (default gpt-5-mini)'
+	},
+	DOCLING_API_KEY: {
+		schema: optional,
+		description: 'Fallback key for the TU Graz Docling proxy, if the user has no "docling" API key'
 	}
 });

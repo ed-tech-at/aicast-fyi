@@ -11,7 +11,7 @@ export interface JwtUserPayload {
   isAdmin: number;
 }
 
-export function createJWT(payload: JwtUserPayload, expiresIn = '7d') {
+export function createJWT(payload: JwtUserPayload, expiresIn: jwt.SignOptions['expiresIn'] = '7d') {
   return jwt.sign(payload, JWT_SECRET, { expiresIn });
 }
 
