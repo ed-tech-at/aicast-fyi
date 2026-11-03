@@ -1,9 +1,8 @@
-import { PrismaClient } from '@prisma/client';
 import OpenAI from 'openai';
 
 import * as env from '$app/env/private'; // Ensure you have the correct path to your environment variables
 
-const prisma = new PrismaClient(); // Initialize Prisma Client
+import { prisma } from '#lib/server/db.ts';
 
 // const openai = new OpenAI({
 //     apiKey: env.OPENAI_API_KEY, // Ensure your API key is stored in .env

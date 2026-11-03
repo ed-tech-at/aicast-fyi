@@ -5,6 +5,9 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 const optional = (value: string | undefined) => value;
 
 export const variables = defineEnvVars({
+	DATABASE_URL: {
+		description: 'PostgreSQL connection string (also used by prisma.config.ts)'
+	},
 	JWT_SECRET: {
 		description: 'Secret used to sign login JWTs'
 	},
