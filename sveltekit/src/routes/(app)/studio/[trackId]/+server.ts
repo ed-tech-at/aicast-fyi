@@ -1,14 +1,14 @@
 import { json } from '@sveltejs/kit';
 // import { PrismaClient } from '@prisma/client';
 
-import { newSegmentUUID, getMaxPosition, spaceSegmentPositionForTrack } from '$lib/server/utils';
+import { newSegmentUUID, getMaxPosition, spaceSegmentPositionForTrack } from '#lib/server/utils.ts';
 import { get } from 'svelte/store';
 
 import fs from 'fs';
 import path from 'path';
 
-import { checkAudioForTextAndVoice, generateAudio } from '$lib/server/audio';
-import { generateLLMResponse } from '$lib/server/llm.js';
+import { checkAudioForTextAndVoice, generateAudio } from '#lib/server/audio.ts';
+import { generateLLMResponse } from '#lib/server/llm.ts';
 
 const voiceIdM = "NBqeXKdZHweef6y0B67V"; // Replace with actual voice ID
 // const voiceIdF = "Z3R5wn05IrDiVCyEkUrK"; // Replace with actual voice ID
@@ -16,7 +16,7 @@ const voiceIdM = "NBqeXKdZHweef6y0B67V"; // Replace with actual voice ID
 const voiceIdF = "uvysWDLbKpA4XvpD3GI6"; // Replace with actual voice ID
 
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 
 export async function POST({ request, params }) {

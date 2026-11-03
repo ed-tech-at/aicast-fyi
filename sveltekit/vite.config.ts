@@ -1,9 +1,18 @@
 import { svelteTesting } from "@testing-library/svelte/vite";
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vite';
+import adapter from '@sveltejs/adapter-node';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-    plugins: [sveltekit()],
+    plugins: [
+        sveltekit({
+            // Consult https://svelte.dev/docs/kit/integrations
+            // for more information about preprocessors
+            preprocess: vitePreprocess(),
+            adapter: adapter()
+        })
+    ],
     preview: {
         allowedHosts: ['aicast.fyi']
     },

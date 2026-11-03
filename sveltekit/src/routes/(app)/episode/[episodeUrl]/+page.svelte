@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Footer from '$lib/Footer.svelte';
+  import Footer from '#lib/Footer.svelte';
 import { onMount } from 'svelte';
   
 

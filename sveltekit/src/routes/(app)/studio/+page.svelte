@@ -1,11 +1,11 @@
 <script lang="ts">
 
   import { onMount } from 'svelte';
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
 
-  import type { JwtUserPayload } from '$lib/server/jwt.ts';
+  import type { JwtUserPayload } from '#lib/server/jwt.ts';
     import type { ApiKey, Track } from '@prisma/client';
-    import Footer from '$lib/Footer.svelte';
+    import Footer from '#lib/Footer.svelte';
     
 
     let showApiImport = false;

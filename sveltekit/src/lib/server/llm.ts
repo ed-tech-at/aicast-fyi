@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import OpenAI from 'openai';
 
-import { env } from '$env/dynamic/private'; // Ensure you have the correct path to your environment variables
+import * as env from '$app/env/private'; // Ensure you have the correct path to your environment variables
 
 const prisma = new PrismaClient(); // Initialize Prisma Client
 

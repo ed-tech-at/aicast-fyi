@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import type { Track, Segment, Voice } from '@prisma/client';
   
-  import Footer from '$lib/Footer.svelte';
+  import Footer from '#lib/Footer.svelte';
   
   
 

@@ -1,7 +1,7 @@
 // import { PrismaClient } from '@prisma/client';
 import type { PageServerLoad } from './$types';
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 
 import { error } from '@sveltejs/kit';

@@ -1,12 +1,12 @@
 import bcrypt from 'bcrypt';
-import { env } from '$env/dynamic/private';
+import * as env from '$app/env/private';
 // import { PrismaClient } from '@prisma/client';
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 import { createJWT } from './jwt';
 import { json } from '@sveltejs/kit';
-import { newUserUUID } from '$lib/server/utils.js';
+import { newUserUUID } from '#lib/server/utils.ts';
 
 
 

@@ -1,6 +1,6 @@
 // /src/lib/server/jwt.ts
 import jwt from 'jsonwebtoken';
-import { env } from '$env/dynamic/private';
+import * as env from '$app/env/private';
 import { redirect, type Cookies } from '@sveltejs/kit';
 
 const JWT_SECRET = env.JWT_SECRET;

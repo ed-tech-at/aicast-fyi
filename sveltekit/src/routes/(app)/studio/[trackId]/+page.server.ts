@@ -2,13 +2,13 @@
 import type { PageServerLoad, Actions } from './$types';
 import { audio } from 'elevenlabs/api/resources/voices/resources/pvc/resources/samples';
 // import { updated } from '$app/state';
-import { requireLogin } from '$lib/server/jwt.js';
+import { requireLogin } from '#lib/server/jwt.ts';
 import type { Voice } from '@prisma/client';
 
 import { error } from '@sveltejs/kit';
 
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 export const load: PageServerLoad = async ({ params, cookies }) => {
 

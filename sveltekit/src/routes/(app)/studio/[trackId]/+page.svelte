@@ -1,9 +1,9 @@
 <script lang="ts">
   import SegmentRender from './SegmentRender.svelte';
 import type { Voice, ApiKey, Episode } from '@prisma/client';
-import type { JwtUserPayload } from '$lib/server/jwt.ts';
+import type { JwtUserPayload } from '#lib/server/jwt.ts';
 
-import Footer from '$lib/Footer.svelte';
+import Footer from '#lib/Footer.svelte';
 
   
   import type { Track, Segment } from '@prisma/client';

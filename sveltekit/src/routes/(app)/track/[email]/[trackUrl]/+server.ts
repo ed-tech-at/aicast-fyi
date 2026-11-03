@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 // import { PrismaClient } from '@prisma/client';
 
 
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 // const prisma = new PrismaClient();
 
 

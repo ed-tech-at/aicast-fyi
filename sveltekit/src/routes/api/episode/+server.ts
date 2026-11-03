@@ -1,13 +1,13 @@
-import { requireLogin } from '$lib/server/jwt.js';
+import { requireLogin } from '#lib/server/jwt.ts';
 // import { PrismaClient } from '@prisma/client';
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 
 import { json } from '@sveltejs/kit';
 
-import { checkOrGenerateLLMResponse } from '$lib/server/llm.js';
-import { generateAudio } from '$lib/server/audio';
+import { checkOrGenerateLLMResponse } from '#lib/server/llm.ts';
+import { generateAudio } from '#lib/server/audio.ts';
 
 
 export async function POST({ request, cookies }) {
