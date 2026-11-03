@@ -5,11 +5,11 @@
   let error = "";
   let agree = false;
   let loading = false;
-//   import Header from '$lib/Header.svelte';
-  import { browser } from '$app/environment';
-    import Footer from '$lib/Footer.svelte';
+//   import Header from '#lib/Header.svelte';
+  import { browser } from '$app/env';
+    import Footer from '#lib/Footer.svelte';
 
-  import type { JwtUserPayload } from '$lib/server/jwt';
+  import type { JwtUserPayload } from '#lib/server/jwt.ts';
 
   export let data: { user: JwtUserPayload }; 
 

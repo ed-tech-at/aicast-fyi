@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 // import { PrismaClient } from '@prisma/client';
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
-import { register } from '$lib/server/pw.js';
+import { register } from '#lib/server/pw.ts';
 
 
 

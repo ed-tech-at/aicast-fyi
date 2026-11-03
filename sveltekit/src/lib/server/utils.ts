@@ -1,5 +1,5 @@
 // import { PrismaClient } from '@prisma/client';
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 import { v4 as uuidv4 } from 'uuid';
 import { createHash } from 'crypto';

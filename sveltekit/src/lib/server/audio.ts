@@ -6,13 +6,13 @@ import { hashString } from './utils'; // Import the hashString function
 
 
 // const prisma = new PrismaClient(); // Initialize Prisma Client
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 const AUDIO_DIR = path.join(process.cwd(), 'data', 'audio'); // Directory for storing MP3s
 
 // console.log("Current working directory:", process.cwd());
 
-import { env } from '$env/dynamic/private';
+import * as env from '$app/env/private';
 
 import {newAudioUUID} from './utils';
 

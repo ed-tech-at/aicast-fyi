@@ -1,12 +1,12 @@
 // src/routes/track/[trackUrl]/+page.server.ts
-import { checkAudioForTextAndVoice } from "$lib/server/audio";
+import { checkAudioForTextAndVoice } from "#lib/server/audio.ts";
 import type { PageServerLoad } from "./$types";
 import { error } from '@sveltejs/kit';
 
 import type { Voice } from '@prisma/client';
 // import { PrismaClient } from '@prisma/client';
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 
 

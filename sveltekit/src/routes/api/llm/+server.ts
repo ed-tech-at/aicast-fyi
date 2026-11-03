@@ -1,7 +1,7 @@
-import { requireLogin } from '$lib/server/jwt.js';
+import { requireLogin } from '#lib/server/jwt.ts';
 // import { PrismaClient } from '@prisma/client';
 // const prisma = new PrismaClient();
-import { prisma } from '$lib/server/db'
+import { prisma } from '#lib/server/db.ts'
 
 
 import { json } from '@sveltejs/kit';
