@@ -8,7 +8,7 @@ export default defineConfig({
         allowedHosts: ['aicast.fyi']
     },
     test: {
-        workspace: [{
+        projects: [{
             extends: "./vite.config.ts",
             plugins: [svelteTesting()],
 
