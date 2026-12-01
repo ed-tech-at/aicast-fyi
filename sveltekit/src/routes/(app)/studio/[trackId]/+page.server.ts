@@ -1,6 +1,5 @@
 // import { PrismaClient } from '@prisma/client';
-import type { PageServerLoad, Actions } from './$types';
-import { audio } from 'elevenlabs/api/resources/voices/resources/pvc/resources/samples';
+import type { PageServerLoad } from './$types';
 // import { updated } from '$app/state';
 import { requireLogin } from '$lib/server/jwt.js';
 import type { Voice } from '@prisma/client';
@@ -11,16 +10,15 @@ import { error } from '@sveltejs/kit';
 import { prisma } from '$lib/server/db'
 
 export const load: PageServerLoad = async ({ params, cookies }) => {
-
-  console.log('Loading page with params:', params);
-	try {
-
-        const user = requireLogin(cookies);
+  const user = requireLogin(cookies);
 
   const trackId = params.trackId;
 
-  const track = await prisma.track.findUnique({
-    where: { id: trackId },
+  const track = await prisma.track.findFirst({
+    where: {
+      id: trackId,
+      userId: user.id
+    },
     include: {
       segments: {
         include: {
@@ -50,20 +48,22 @@ export const load: PageServerLoad = async ({ params, cookies }) => {
 
 
 
-  const apiKeys = await prisma.apiKey.findMany({
+  const apiKeys = (await prisma.apiKey.findMany({
       where: {
           userId: user.id
       },
       include: {
           voices: true
       }
-  });
+  })).map((key) => ({
+    ...key,
+    key: key.key ? `${key.key.substring(0, 15)}***` : null
+  }));
 
   let voices: Voice[] = []; 
 
 
   apiKeys.forEach((key) => {
-      key.key = key.key.substring(0, 15) + '***';
       if (key.id == track.apiKeyAudioId) {
           voices = key.voices;
           
@@ -88,16 +88,6 @@ export const load: PageServerLoad = async ({ params, cookies }) => {
     user,
     episodes
   };
-  	
-	} catch (err) {
-		console.error('Load function failed:', err);
-    
-    if (err?.status === 404) {
-      throw error(404, err.message || 'Track not found');
-    }
-
-		throw error(500, 'Server error');
-	}
 };
 
 // export const actions: Actions = {

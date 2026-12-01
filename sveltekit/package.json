@@ -20,6 +20,7 @@
 		"@sveltejs/vite-plugin-svelte": "^5.0.0",
 		"@testing-library/jest-dom": "^6.6.3",
 		"@testing-library/svelte": "^5.2.4",
+		"@types/jsonwebtoken": "^9.0.10",
 		"@types/uuid": "^10.0.0",
 		"jsdom": "^26.0.0",
 		"prisma": "^6.7.0",

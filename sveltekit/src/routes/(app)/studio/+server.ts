@@ -59,8 +59,11 @@ export async function POST({ request, cookies }) {
             return json({ success: false, error: "No lookup ID provided" }, { status: 400 });
         }
 
-        const track = await prisma.track.findUnique({
-            where: { id: lookupId }
+        const track = await prisma.track.findFirst({
+            where: {
+                id: lookupId,
+                userId: user.id
+            }
         });
 
         if (!track) {
@@ -70,8 +73,11 @@ export async function POST({ request, cookies }) {
         return json({ success: true, track });
       } else if (action == 'deleteApiKey') {
         
-        const apiKey = await prisma.apiKey.findUnique({
-            where: { id: apiKeyId }
+        const apiKey = await prisma.apiKey.findFirst({
+            where: {
+                id: apiKeyId,
+                userId: user.id
+            }
         });
 
         if (!apiKey) {
@@ -140,8 +146,12 @@ export async function POST({ request, cookies }) {
             return json({ success: false, error: "No voice provided" }, { status: 400 });
         }
 
-        const apiKey = await prisma.apiKey.findUnique({
-            where: { id: apiKeyId }
+        const apiKey = await prisma.apiKey.findFirst({
+            where: {
+                id: apiKeyId,
+                userId: user.id,
+                endpoint: 'elevenlabs'
+            }
         });
 
         if (!apiKey) {
@@ -161,7 +171,12 @@ export async function POST({ request, cookies }) {
 
       } else if (action == 'removeVoice') {
         const voice = await prisma.voice.findFirst({
-            where: { voiceInt: newVoice.voiceInt }
+            where: {
+                voiceInt: newVoice.voiceInt,
+                apiKey: {
+                    userId: user.id
+                }
+            }
         });
 
         if (!voice) {
@@ -177,6 +192,7 @@ export async function POST({ request, cookies }) {
       }
 
     } catch (error) {
-        return json({ success: false, error: error.message }, { status: 500 });
+        const message = error instanceof Error ? error.message : 'Server error';
+        return json({ success: false, error: message }, { status: 500 });
     }
 }

@@ -1,25 +1,18 @@
-import { json } from '@sveltejs/kit';
+import { json, type RequestHandler } from '@sveltejs/kit';
 // import { PrismaClient } from '@prisma/client';
 
 import { newSegmentUUID, getMaxPosition, spaceSegmentPositionForTrack } from '$lib/server/utils';
-import { get } from 'svelte/store';
-
-import fs from 'fs';
-import path from 'path';
-
-import { checkAudioForTextAndVoice, generateAudio } from '$lib/server/audio';
+import { checkAudioForTextAndVoice, findAudioForTextAndVoice, generateAudio } from '$lib/server/audio';
 import { generateLLMResponse } from '$lib/server/llm.js';
-
-const voiceIdM = "NBqeXKdZHweef6y0B67V"; // Replace with actual voice ID
-// const voiceIdF = "Z3R5wn05IrDiVCyEkUrK"; // Replace with actual voice ID
-// const voiceIdF = "uvysWDLbKpA4XvpD3GI6"; // Replace with actual voice ID
-const voiceIdF = "uvysWDLbKpA4XvpD3GI6"; // Replace with actual voice ID
+import { requireLogin } from '$lib/server/jwt.js';
 
 // const prisma = new PrismaClient();
 import { prisma } from '$lib/server/db'
 
 
-export async function POST({ request, params }) {
+export const POST: RequestHandler = async ({ request, params, cookies }) => {
+    const user = requireLogin(cookies);
+
     try {
         // console.log('params', params);
         let { form, action, segmentId } = await request.json();
@@ -31,6 +24,55 @@ export async function POST({ request, params }) {
 
         const trackId = params.trackId;
 
+        if (!trackId) {
+            return json({ success: false, error: 'Track not found' }, { status: 404 });
+        }
+
+        const ownedTrack = await prisma.track.findFirst({
+            where: {
+                id: trackId,
+                userId: user.id
+            },
+            select: { id: true }
+        });
+
+        if (!ownedTrack) {
+            return json({ success: false, error: 'Track not found' }, { status: 404 });
+        }
+
+        const actionsWithSegment = new Set([
+            'updateSegment',
+            'moveDown',
+            'moveUp',
+            'deleteSegment',
+            'checkAudioGenerated',
+            'checkAudioVersion',
+            'generateAudio',
+            'generateLLMResponse'
+        ]);
+
+        if (actionsWithSegment.has(action)) {
+            const requestedSegmentId = action === 'updateSegment'
+                ? form?.segmentId
+                : segmentId ?? form?.segmentId;
+
+            if (!requestedSegmentId) {
+                return json({ success: false, error: 'Segment not found' }, { status: 404 });
+            }
+
+            const ownedSegment = await prisma.segment.findFirst({
+                where: {
+                    id: requestedSegmentId,
+                    trackId
+                },
+                select: { id: true }
+            });
+
+            if (!ownedSegment) {
+                return json({ success: false, error: 'Segment not found' }, { status: 404 });
+            }
+        }
+
         // console.log('form', form);
 
         if (action == "updateTrack") {
@@ -40,6 +82,22 @@ export async function POST({ request, params }) {
             // if (!title || !desc) {
                 // return json({ success: false, error: 'Title and Description are required' }, { status: 400 });
             // }
+
+            const selectedApiKeyIds = [form.apiKeyLLMId, form.apiKeyAudioId]
+                .filter((id): id is number => typeof id === 'number');
+
+            if (selectedApiKeyIds.length > 0) {
+                const ownedApiKeyCount = await prisma.apiKey.count({
+                    where: {
+                        id: { in: selectedApiKeyIds },
+                        userId: user.id
+                    }
+                });
+
+                if (ownedApiKeyCount !== new Set(selectedApiKeyIds).size) {
+                    return json({ success: false, error: 'Invalid API key selection' }, { status: 400 });
+                }
+            }
 
             const updatedTrack = await prisma.track.update({
                 where: { id: trackId },
@@ -130,8 +188,6 @@ export async function POST({ request, params }) {
 
         
         // console.log('segmentId::', segmentId);
-        const trackId = params.trackId;
-
         const segment = await prisma.segment.update({
             where: { id: segmentId },
             data: {
@@ -156,8 +212,6 @@ export async function POST({ request, params }) {
 
         
         // console.log('segmentId::', segmentId);
-        const trackId = params.trackId;
-
         const segment = await prisma.segment.update({
             where: { id: segmentId },
             data: {
@@ -199,11 +253,9 @@ export async function POST({ request, params }) {
       } else if (action === "checkAudioGenerated") {
         // console.log('Checking audio cache for text:', form.text);
 
-        const existingAudio = await checkAudioForTextAndVoice(form.text, form.voiceId);
+        const existingAudio = await findAudioForTextAndVoice(form.text, form.voiceId);
 
         if (existingAudio) {
-            // console.log('Audio is already generated in checkAudioGenerated:', existingAudio.id);
-
             await prisma.segment.update({
                 where: { id: form.segmentId },
                 data: {
@@ -271,15 +323,11 @@ export async function POST({ request, params }) {
         
      } else if (action === "generateLLMResponse") {
 
-            console.log('Generating LLM response... for dev: ' + form.systemPrompt);
-            
             const { response } = await generateLLMResponse(form.systemPrompt, form.defaultAnswer, form.segmentId);
             return json({ success: true, response: response });
         
      } else if (action === "deleteTrack") {
         // console.log('segmentId::', segmentId);
-        const trackId = params.trackId;
-
         const track = await prisma.track.delete({
             where: { id: trackId },
         });
@@ -288,7 +336,10 @@ export async function POST({ request, params }) {
 
       }
 
+      return json({ success: false, error: 'Unknown action' }, { status: 400 });
+
     } catch (error) {
-        return json({ success: false, error: error.message }, { status: 500 });
+        const message = error instanceof Error ? error.message : 'Server error';
+        return json({ success: false, error: message }, { status: 500 });
     }
-}
+};

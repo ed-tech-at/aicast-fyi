@@ -8,24 +8,21 @@ import Footer from '$lib/Footer.svelte';
   
   import type { Track, Segment } from '@prisma/client';
 
-  export let data: { user: JwtUserPayload; trackId: string; track: Track; segments: Segment[]; apiKeys: ApiKey[]; voices: Voice[], episodes: Episode[] };
+  type ApiKeyWithVoices = ApiKey & { voices: Voice[] };
 
-  let title = data.track.title || '';
-  let desc = data.track.desc || '';
+  export let data: { user: JwtUserPayload; trackId: string; track: Track; segments: Segment[]; apiKeys: ApiKeyWithVoices[]; voices: Voice[], episodes: Episode[] };
 
   let showDelForm = false;
 
-  console.log('voices:', data.voices);
-
-  let audioPlaylist = []; // Store audio filenames
+  let audioPlaylist: string[] = []; // Store audio filenames
   let currentAudioIndex = 0;
   let audioPlayer : HTMLAudioElement;
 
     // Use an object to store audio in the correct order
-  let audioMap = {};
+  let audioMap: Record<number, string> = {};
 
     // When audio is loaded, store it in the correct order
-  function onAudioLoaded(position, filename) {
+  function onAudioLoaded(position: number, filename: string) {
     // console.log('Audio loaded:', position, filename);
     audioMap[position] = filename;
     // console.log('Audio audioMap:', audioMap);
@@ -36,6 +33,21 @@ import Footer from '$lib/Footer.svelte';
       .map(([_, filename]) => filename); // Extract filenames
 
     // console.log('Audio playlist:', audioPlaylist);
+  }
+
+  function parseEpisodeAnswers(answers: string | null): Record<string, string> {
+    if (!answers) return {};
+
+    try {
+      const parsed: unknown = JSON.parse(answers);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+
+      return Object.fromEntries(
+        Object.entries(parsed).map(([question, answer]) => [question, String(answer)])
+      );
+    } catch {
+      return {};
+    }
   }
 
 
@@ -395,13 +407,13 @@ import Footer from '$lib/Footer.svelte';
     </thead>
     <tbody>
 
-  {#each data.episodes as episode, index}
+  {#each data.episodes as episode}
     <tr>
       <td><a href="/episode/{episode.id}" target="_blank" rel="external">{episode.id}</a></td>
       <td>{new Date(episode.createdDate).toLocaleString()}</td>
       <td>{episode.studentName}</td>
       <td>
-        {#each Object.entries(JSON.parse(episode.answers)) as [question, answer]}
+        {#each Object.entries(parseEpisodeAnswers(episode.answers)) as [question, answer]}
           <p><i style="opacity: 0.5;">{question}</i> {answer}</p>
         {/each}
       </td>
