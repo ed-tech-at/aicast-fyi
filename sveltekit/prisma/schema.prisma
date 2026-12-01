@@ -70,8 +70,9 @@ model Track {
 
   recycleLLM Int @default(1)
 
-  episodes Episode[]
-  segments Segment[]
+  episodes   Episode[]
+  segments   Segment[]
+  oerSources OerSource[]
 }
 
 model Episode {
@@ -86,6 +87,9 @@ model Episode {
   studentName String?
 
   answers String?
+
+  // Immutable JSON snapshot of the OER metadata and passages used for this episode.
+  oerSourceSnapshot String?
 }
 
 model Segment {
@@ -111,6 +115,50 @@ model Segment {
   //audioVersion   Int?
   //audios            Audio[]
   LLMGeneratedTexts LLMGeneratedText[]
+  oerPassages       OerPassage[]       @relation("SegmentOerPassages")
+}
+
+model OerSource {
+  id          String   @id @default(uuid())
+  createdDate DateTime @default(now())
+  updatedDate DateTime @updatedAt
+
+  track   Track  @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  trackId String
+
+  title           String
+  creators        String
+  sourceUrl       String
+  doi             String?
+  licenceId       String
+  licenceUrl      String
+  language        String    @default("de")
+  publicationYear Int?
+  retrievedDate   DateTime?
+  adaptationNote  String?
+
+  passages OerPassage[]
+
+  @@index([trackId])
+}
+
+model OerPassage {
+  id          String   @id @default(uuid())
+  createdDate DateTime @default(now())
+  updatedDate DateTime @updatedAt
+
+  source   OerSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  sourceId String
+
+  label      String
+  text       String
+  pageNumber Int?
+  position   Int    @default(10)
+
+  segments       Segment[]          @relation("SegmentOerPassages")
+  generatedTexts LLMGeneratedText[] @relation("GeneratedTextOerPassages")
+
+  @@index([sourceId])
 }
 
 model Audio {
@@ -148,11 +196,13 @@ model LLMGeneratedText {
   segment   Segment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
   segmentId String
 
-  systemPrompt  String?
-  studentAnswer String?
-  result        String?
-  hashText String?
+  systemPrompt      String?
+  studentAnswer     String?
+  result            String?
+  hashText          String?
+  sourceContextHash String?
 
+  oerPassages OerPassage[] @relation("GeneratedTextOerPassages")
 }
 
 model User {

@@ -1,10 +1,7 @@
 <script lang="ts">
 
-  import { onMount } from 'svelte';
-  import { browser } from '$app/environment';
-
   import type { JwtUserPayload } from '$lib/server/jwt.ts';
-    import type { ApiKey, Track } from '@prisma/client';
+    import type { ApiKey, Track, Voice } from '@prisma/client';
     import Footer from '$lib/Footer.svelte';
     
 
@@ -20,14 +17,13 @@
     let selectedApiProvider = "";
 
   let newUrl = "";
-  let lookupId = "";
   let createMessage = "";
   let newAPIKey = "";
   // let lookupMessage = "";
   // let lookupResult = null;
   // let createdTracks = [];
 
-  async function addVoice(apiKeyId) {
+  async function addVoice(apiKeyId: number) {
       if (!newVoice.displayName || !newVoice.voice_id) {
           createMessage = "Please enter a voice name and ID.";
           return;
@@ -47,7 +43,7 @@
       }
   }
 
-  async function removeVoice(apiKeyId, voiceInt, voiceId) {
+  async function removeVoice(apiKeyId: number, voiceInt: number, voiceId: string | null) {
       const newVoice = {
           voiceInt: voiceInt,
           voice_id: voiceId,
@@ -70,7 +66,9 @@
   }
 
 
-  export let data: { user: JwtUserPayload, apiKeys: ApiKey[], createdTracks: Track[] };
+  type ApiKeyWithVoices = ApiKey & { voices: Voice[] };
+
+  export let data: { user: JwtUserPayload, apiKeys: ApiKeyWithVoices[], tracks: Track[] };
 
   // if (browser) {
   //   onMount(() => {
@@ -79,7 +77,7 @@
   //   });
   // }
 
-  async function deleteApiKey(apiKeyId) {
+  async function deleteApiKey(apiKeyId: number) {
       const res = await fetch('/studio', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -192,7 +190,7 @@
 
 
 
-API Keys: <span class="button small" on:click={() => showApiImport = !showApiImport}> Import API Keys +</span>
+API Keys: <button type="button" class="button small" on:click={() => showApiImport = !showApiImport}>Import API Keys +</button>
 {#if showApiImport}
   <div>
     <h2>Import API Keys</h2>
@@ -224,16 +222,18 @@ API Keys: <span class="button small" on:click={() => showApiImport = !showApiImp
 
 <ul>
   {#each data.apiKeys as key}
-  <li>Endpoint: {key.endpoint} <span class="button tiny" on:click={() => deleteApiKey(key.id)}> Delete </span></li>
+  <li>Endpoint: {key.endpoint} <button type="button" class="button tiny" on:click={() => deleteApiKey(key.id)}>Delete</button></li>
     
     <li>Key: {key.key}</li>
     {#if key.voices.length > 0}
       <ul>
         {#each key.voices as voice}
-          <li>Voice {voice.displayName} (ID: {voice.voice_id} / {voice.language_code}) <span class="button tiny" on:click={() => removeVoice(key.id, voice.voiceInt, voice.voice_id)}>Remove</span></li>
+          <li>Voice {voice.displayName} (ID: {voice.voice_id} / {voice.language_code}) <button type="button" class="button tiny" on:click={() => removeVoice(key.id, voice.voiceInt, voice.voice_id)}>Remove</button></li>
         {/each}
       </ul>
-      <span class='button tiny' on:click={() => showVoiceAdd = !showVoiceAdd}>Add Voice +</span>
+    {/if}
+    {#if key.endpoint === 'elevenlabs'}
+      <button type="button" class="button tiny" on:click={() => showVoiceAdd = !showVoiceAdd}>Add Voice +</button>
       {#if showVoiceAdd}
         <div>
           <label for="voiceName">Voice Display Name</label>
@@ -245,7 +245,6 @@ API Keys: <span class="button small" on:click={() => showApiImport = !showApiImp
           <button on:click={() => addVoice(key.id)}>Add Voice</button>
         </div>
       {/if}
-
     {/if}
     <br>
   {/each}
