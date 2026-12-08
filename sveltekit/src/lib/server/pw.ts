@@ -88,17 +88,6 @@ export async function login(email: string, password: string): Promise<Response> 
   }
 
   return createJWTResponse(user);
-
-
-  const token = createJWT({ id: user.id, email: user.email, isAdmin: user.isAdmin });
-
-  return new Response(JSON.stringify({ success: true }), {
-    status: 200,
-    headers: {
-      'Set-Cookie': `jwt=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`,
-      'Content-Type': 'application/json'
-    }
-  });
 }
 
 export async function register(email: string, password: string): Promise<Response> { /* | { success: false; error: string }*/
@@ -131,16 +120,6 @@ export async function register(email: string, password: string): Promise<Respons
   });
 
   return createJWTResponse(newUser);
-
-  const token = createJWT({ id: newUser.id, email: newUser.email, isAdmin: newUser.isAdmin });
-
-  return new Response(JSON.stringify({ success: true }), {
-    status: 200,
-    headers: {
-      'Set-Cookie': `jwt=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`,
-      'Content-Type': 'application/json'
-    }
-  });
 }
 
 

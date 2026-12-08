@@ -15,8 +15,12 @@ export const load: PageServerLoad = async ({ params }) => {
     where: { email },
   });
 
-  let track = await prisma.track.findFirst({
-    where: { userId: user?.id, URL: trackUrl },
+  if (!user) {
+    throw error(404, 'Track not found');
+  }
+
+  const track = await prisma.track.findFirst({
+    where: { userId: user.id, URL: trackUrl },
     include: {
       apiKeyAudio: {
         include: {
@@ -31,24 +35,21 @@ export const load: PageServerLoad = async ({ params }) => {
   }
 
   // Safely check if accessCode exists and has a length
-  const accessCodeRequired = track.accessCode && track.accessCode.length > 0;
+  const accessCodeRequired = Boolean(track.accessCode && track.accessCode.length > 0);
 
   // Mask the access code for security
   
   const voices = track.apiKeyAudio?.voices || [];
 
   // keep from track only title, desc and id
-  track = {
-    id: track.id,
-    title: track.title,
-    desc: track.desc,
-  };
-
-
   return {
     email,
     trackUrl,
-    track,
+    track: {
+      id: track.id,
+      title: track.title,
+      desc: track.desc,
+    },
     voices,
     accessCodeRequired,
   };
