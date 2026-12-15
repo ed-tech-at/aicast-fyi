@@ -13,8 +13,6 @@ import { prisma } from '$lib/server/db'
 export const load: PageServerLoad = async ({ params }) => {
 
     const episodeUrl = params.episodeUrl as string;
-    console.log('Loading episode with URL:', episodeUrl);
-
     const episode = await prisma.episode.findFirst({
         where: { id: episodeUrl },
         include: {
@@ -38,15 +36,31 @@ export const load: PageServerLoad = async ({ params }) => {
     if (!episode) {
         throw error(404, 'Episode not found');
     }
-    const track = {
-        id: episode?.track.id,
-        URL: episode?.track.URL,
-        email: episode?.track.user.email,
-        title: episode?.track.title,
-        desc: episode?.track.desc
+    if (!episode.track.user) {
+        throw error(404, 'Track owner not found');
+    }
+    if (!episode.voice_id) {
+        throw error(422, 'Episode voice is missing');
     }
 
-    const abuseMail = episode?.track.user.email;
+    let oerSources: unknown[] = [];
+    if (episode.oerSourceSnapshot) {
+        try {
+            const snapshot = JSON.parse(episode.oerSourceSnapshot) as { sources?: unknown[] };
+            oerSources = Array.isArray(snapshot.sources) ? snapshot.sources : [];
+        } catch {
+            oerSources = [];
+        }
+    }
+    const track = {
+        id: episode.track.id,
+        URL: episode.track.URL,
+        email: episode.track.user.email,
+        title: episode.track.title,
+        desc: episode.track.desc
+    }
+
+    const abuseMail = episode.track.user.email;
     
     const episodeAnswers = JSON.parse(episode?.answers || '{}');
 
@@ -54,10 +68,11 @@ export const load: PageServerLoad = async ({ params }) => {
     // console.log('episode', episode);
 
     for (const segment of episode.track.segments) {
-        console.log('segment', segment);
         if (segment.type === 'text') {
 
-            const existingAudio = await checkAudioForTextAndVoice(segment.text, episode?.voice_id);
+            if (!segment.text) continue;
+
+            const existingAudio = await checkAudioForTextAndVoice(segment.text, episode.voice_id);
 
             if (existingAudio) {
                 episodeData.push({
@@ -68,24 +83,24 @@ export const load: PageServerLoad = async ({ params }) => {
             }
         } else if (segment.type === 'ai') {
 
+            if (!segment.studentQuestion || !segment.systemPrompt) continue;
             const studentAnswer = episodeAnswers[segment.studentQuestion];
-            console.log('studentAnswer', studentAnswer);
 
             
 
             const llmText = await prisma.lLMGeneratedText.findFirst({
-                where: { segmentId: segment.id, studentAnswer: studentAnswer, systemPrompt: episode.systemPrompt
+                where: { segmentId: segment.id, studentAnswer: studentAnswer, systemPrompt: segment.systemPrompt
                     
                  },
                   orderBy: { createdDate: 'desc' },
             });
 
-            console.log('llmText for this: ', llmText.result);
-            const existingAudio = await checkAudioForTextAndVoice(llmText.result, episode?.voice_id);
+            if (!llmText?.result) continue;
+            const existingAudio = await checkAudioForTextAndVoice(llmText.result, episode.voice_id);
             if (existingAudio) {
                 episodeData.push({
                     fileName: existingAudio,
-                    text: llmText?.result,
+                    text: llmText.result,
                     type: segment.type
                 });
             } else {
@@ -101,5 +116,6 @@ export const load: PageServerLoad = async ({ params }) => {
         episodeUrl,
         abuseMail,
         track,
+        oerSources,
     };
 };

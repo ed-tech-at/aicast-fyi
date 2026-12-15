@@ -4,7 +4,21 @@ import { onMount } from 'svelte';
   
 
 
-  export let data: { track: any; episodeUrl: string; abuseMail: string; episodeData: any[] };
+  type OerSourceSnapshot = {
+    title: string;
+    creators: string;
+    sourceUrl: string;
+    doi: string | null;
+    licenceId: string;
+    licenceUrl: string;
+    adaptationNote: string | null;
+    passages: { id: string; label: string; pageNumber: number | null }[];
+  };
+
+  type EpisodeSegment = { fileName: string; text: string; type: string };
+  type EpisodeTrack = { title: string | null; desc: string | null; email: string; URL: string | null };
+
+  export let data: { track: EpisodeTrack; episodeUrl: string; abuseMail: string; episodeData: EpisodeSegment[]; oerSources: OerSourceSnapshot[] };
 
   console.log('Episode data:', data);
 
@@ -21,7 +35,7 @@ import { onMount } from 'svelte';
     playNextAudio();
   }
 
-  function playAudioNumber(index) {
+  function playAudioNumber(index: number) {
     currentAudioIndex = index - 1;
     playNextAudio();
   }
@@ -36,7 +50,7 @@ import { onMount } from 'svelte';
     }
   }
 
-  let audioPlaylist = []; // Store audio filenames
+  let audioPlaylist: string[] = []; // Store audio filenames
   let currentAudioIndex = 0;
   let audioPlayer : HTMLAudioElement;
 
@@ -72,9 +86,34 @@ import { onMount } from 'svelte';
     <div class="episode-data">
       {#each data.episodeData as episode, index}
 
-        <p class="segments segment-{episode.type} number-{index}">{episode.text} <span class="button tiny btn-green" on:click={() => playAudioNumber(index)}>&#9658;</span></p>
+        <p class="segments segment-{episode.type} number-{index}">{episode.text} <button type="button" class="button tiny btn-green" on:click={() => playAudioNumber(index)} aria-label={`Play segment ${index + 1}`}>&#9658;</button></p>
 
       {/each}
+
+    {#if data.oerSources.length > 0}
+      <section class="episode-sources">
+        <h2>Sources and licences</h2>
+        <p>This episode contains translated and adapted material from the following Open Educational Resources.</p>
+        {#each data.oerSources as source}
+          <article>
+            <h3>{source.title}</h3>
+            <p>By {source.creators}</p>
+            <p>
+              <a href={source.sourceUrl} target="_blank" rel="external">Original source</a>
+              · <a href={source.licenceUrl} target="_blank" rel="external">{source.licenceId}</a>
+            </p>
+            {#if source.adaptationNote}<p>{source.adaptationNote}</p>{/if}
+            <p>Passages used:</p>
+            <ul>
+              {#each source.passages as passage}
+                <li>{passage.label}{passage.pageNumber ? ` (PDF page ${passage.pageNumber})` : ''}</li>
+              {/each}
+            </ul>
+          </article>
+        {/each}
+      </section>
+    {/if}
+    </div>
       
 
   <!-- {/if} -->

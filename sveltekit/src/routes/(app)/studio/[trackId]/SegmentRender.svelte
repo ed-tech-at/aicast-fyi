@@ -1,20 +1,23 @@
 <script lang="ts">
 
   import { onMount } from 'svelte';
-  import type { Segment, Voice } from '@prisma/client';
-    import { audio } from 'elevenlabs/api/resources/voices/resources/pvc/resources/samples';
+  import type { Segment, Voice, OerSource, OerPassage } from '@prisma/client';
+
+  type SegmentWithOerPassages = Segment & { oerPassages: OerPassage[] };
+  type OerSourceWithPassages = OerSource & { passages: OerPassage[] };
 
 
-  export let segment : Segment; // Segment object passed from parent
-  export let trackId; // Added trackId export
-  export let segmentSubmit;
+  export let segment : SegmentWithOerPassages; // Segment object passed from parent
+  export let trackId: string; // Added trackId export
+  export let segmentSubmit: (event: Event) => void;
   export let voices: Voice[]; 
+  export let oerSources: OerSourceWithPassages[];
 
   let audioLoading = false;
 
   let audioTag: HTMLAudioElement;
 
-  export let onAudioLoaded; // Callback to pass audio filenames up
+  export let onAudioLoaded: (position: number, filename: string) => void; // Callback to pass audio filenames up
 
   // console.log('Segment:', segment);
 
@@ -24,7 +27,7 @@
     checkAudioCache(); // Check for audio cache after submitting
   }
 
-  let audioSegment = null;
+  let audioSegment: string | null = null;
   
   async function loadVoiceVersion() {
     const voiceId = getVoiceIdByVoiceInt(voiceInt);
@@ -69,8 +72,8 @@
 
   let voiceMap = new Map(voices.map(voice => [voice.voiceInt, voice.voice_id]));
   
-  function getVoiceIdByVoiceInt(voiceInt) {
-    return voiceMap.get(voiceInt);
+  function getVoiceIdByVoiceInt(selectedVoiceInt: number | undefined) {
+    return selectedVoiceInt === undefined ? null : voiceMap.get(selectedVoiceInt) ?? null;
   }
 
   // const voiceIdM = "NBqeXKdZHweef6y0B67V"; // Replace with actual voice ID
@@ -110,9 +113,10 @@
 
       const result = await response.json();
       if (result.success) {
-        audioSegment = result.filename;
+        const filename = String(result.filename);
+        audioSegment = filename;
         console.log('Audio loaded from cache:', audioSegment);
-        onAudioLoaded(segment.position, audioSegment); // Pass filename to parent
+        onAudioLoaded(segment.position, filename); // Pass filename to parent
         // filename = result.filename;
       } else {
         audioSegment = null;
@@ -120,7 +124,7 @@
       }
     } catch (error) {
       console.error('Error checking audio cache:', error);
-      audioSegment = 'Error checking audio cache: ' + error.message;
+      audioSegment = 'Error checking audio cache: ' + (error instanceof Error ? error.message : 'Unknown error');
       audioSegment = null;
     }
   }
@@ -143,15 +147,16 @@
 
       const result = await response.json();
       if (result.success) {
-        audioSegment = result.filename;
+        const filename = String(result.filename);
+        audioSegment = filename;
         console.log('Audio generated:', audioSegment);
-        onAudioLoaded(segment.position, audioSegment); // Pass filename to parent
+        onAudioLoaded(segment.position, filename); // Pass filename to parent
       } else {
         audioSegment = 'Error generating audio: ' + result.error;
       }
     } catch (error) {
       console.error('Error generating audio:', error);
-      audioSegment = 'Error generating audio: ' + error.message;
+      audioSegment = 'Error generating audio: ' + (error instanceof Error ? error.message : 'Unknown error');
     }
   }
   
@@ -198,7 +203,7 @@
       }
     } catch (error) {
       console.error('Error generating LLM response:', error);
-      audioSegment = 'Error generating LLM response: ' + error.message;
+      audioSegment = 'Error generating LLM response: ' + (error instanceof Error ? error.message : 'Unknown error');
     }
   }
 
@@ -247,14 +252,6 @@
 
 </script>
 
-<style>
-  .segment {
-    margin: 1rem 0;
-    padding: 1rem;
-    border: 1px solid #ccc;
-  }
-</style>
-
 <div class="segment2">
   
   <form on:submit={handleSegmentSubmit}>
@@ -270,8 +267,8 @@
   </select>
 
   {#if segment.type === 'text'}
-    <label>Text</label>
-    <textarea bind:value={segment.text} name="text" class="text-input"></textarea>
+    <label for={`text-${segment.id}`}>Text</label>
+    <textarea id={`text-${segment.id}`} bind:value={segment.text} name="text" class="text-input"></textarea>
     
 
     
@@ -280,22 +277,47 @@
     {:else if segment.type === 'ai'}
     
 
-    <label>System Prompt</label>
-    <textarea bind:value={segment.systemPrompt} name="systemPrompt" class="system-prompt jost"></textarea>
+    <label for={`system-prompt-${segment.id}`}>System Prompt</label>
+    <textarea id={`system-prompt-${segment.id}`} bind:value={segment.systemPrompt} name="systemPrompt" class="system-prompt jost"></textarea>
     <br>
-    <label>Student Question</label>
-    <textarea bind:value={segment.studentQuestion} name="studentQuestion" class="jost"></textarea>
-    <br>
-
-    <label>Test Student Answer (to test LLM response)</label>
-    <textarea bind:value={segment.defaultAnswer} name="defaultAnswer" style="color: #329aa1;" class="jost"></textarea>
+    <label for={`student-question-${segment.id}`}>Student Question</label>
+    <textarea id={`student-question-${segment.id}`} bind:value={segment.studentQuestion} name="studentQuestion" class="jost"></textarea>
     <br>
 
-    <button on:click={generateLLMResponseBtn} style="background-color: #329aa1;">Generate LLM Response</button>
+    <fieldset>
+      <legend>Grounding source passages</legend>
+      {#if oerSources.some((source) => source.passages.length > 0)}
+        {#each oerSources as source}
+          {#if source.passages.length > 0}
+            <p><strong>{source.title}</strong> ({source.licenceId})</p>
+            {#each source.passages as passage}
+              <label class="passage-choice">
+                <input
+                  type="checkbox"
+                  name="oerPassageIds"
+                  value={passage.id}
+                  checked={segment.oerPassages.some((selected) => selected.id === passage.id)}
+                />
+                {passage.label}{passage.pageNumber ? ` (PDF page ${passage.pageNumber})` : ''}
+              </label>
+            {/each}
+          {/if}
+        {/each}
+      {:else}
+        <p>Add an OER source and at least one passage above before enabling grounded generation.</p>
+      {/if}
+    </fieldset>
+    <br>
+
+    <label for={`default-answer-${segment.id}`}>Test Student Answer (to test LLM response)</label>
+    <textarea id={`default-answer-${segment.id}`} bind:value={segment.defaultAnswer} name="defaultAnswer" style="color: #329aa1;" class="jost"></textarea>
+    <br>
+
+    <button type="button" on:click={generateLLMResponseBtn} style="background-color: #329aa1;">Generate LLM Response</button>
 
 
-    <label>Generated Response (for Audio)</label>
-    <textarea bind:value={segment.text} name="text" class="text-input disabled" ></textarea>
+    <label for={`generated-response-${segment.id}`}>Generated Response (for Audio)</label>
+    <textarea id={`generated-response-${segment.id}`} bind:value={segment.text} name="text" class="text-input disabled" ></textarea>
 
     {/if}
 
@@ -328,7 +350,7 @@
     <p>Loading audio...</p>
   {:else if audioSegment == null}
     <p>No audio available.</p>
-    <button on:click={() => generateAudio()}>Generate Audio</button>
+    <button type="button" on:click={() => generateAudio()}>Generate Audio</button>
   {/if}
 </div>
 

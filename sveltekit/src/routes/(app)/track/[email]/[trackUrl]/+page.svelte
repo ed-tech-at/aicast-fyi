@@ -27,9 +27,9 @@
 
   let voiceFileName = "";
 
-  function escapeHtml(str) {
+  function escapeHtml(str: string): string {
     if (typeof str !== 'string') {
-      return str;
+      return '';
     }
     return str
       .replace(/&/g, '&amp;')
@@ -39,9 +39,9 @@
       .replace(/'/g, '&#039;');
   }
 
-  function formatDesc(str) {
+  function formatDesc(str: string | null): string {
     if (typeof str !== 'string') {
-      return str;
+      return '';
     }
     const escaped = escapeHtml(str);
 
@@ -149,10 +149,13 @@
       updateVoice();
 
       // Extract unique questions from segments
-      fragen = segments
-        .filter((segment) => segment.studentQuestion?.length)
-        .map((segment) => segment.studentQuestion)
-        .filter((frage, index, self) => self.indexOf(frage) === index); // Ensure uniqueness
+      fragen = [
+        ...new Set(
+          segments
+            .map((segment) => segment.studentQuestion)
+            .filter((frage): frage is string => frage !== null && frage.length > 0)
+        )
+      ];
     } catch (error) {
       console.error('Error fetching segments:', error);
     }
@@ -250,10 +253,11 @@
     <h2>Questions to generate your Episode</h2>
 
     <form on:submit|preventDefault={createEpisode}>
-    {#each fragen as frage}
+    {#each fragen as frage, index}
       <div class="frage">
-        <label>{frage}</label>
+        <label for="answer-{index}">{frage}</label>
         <input
+          id="answer-{index}"
           type="text"
           placeholder="Your answer here" required
           on:change={(event) => handleInputChange(frage, event)}
