@@ -2,6 +2,7 @@ import { requireLogin } from '$lib/server/jwt.js';
 // import { PrismaClient } from '@prisma/client';
 // const prisma = new PrismaClient();
 import { prisma } from '$lib/server/db'
+import { getProviderConfiguration } from '$lib/server/llm.js';
 
 
 import { json } from '@sveltejs/kit';
@@ -15,8 +16,18 @@ export async function POST({ request, cookies }) {
     if (action == 'loadStoredLLMResponseForStudio') {
       const { segmentId, studentAnswer, systemPrompt } = formData;
 
+      const segment = await prisma.segment.findFirst({
+        where: { id: segmentId },
+        include: { track: { include: { apiKeyLLM: true } } }
+      });
+      if (!segment) {
+        return json({ success: false, error: 'Segment not found.' }, { status: 404 });
+      }
+
+      const { provider, model } = getProviderConfiguration(segment.track.apiKeyLLM?.endpoint ?? null);
+
       const llmResponse = await prisma.lLMGeneratedText.findFirst({
-        where: { segmentId, studentAnswer, systemPrompt },
+        where: { segmentId, studentAnswer, systemPrompt, provider, model },
         orderBy: { createdDate: 'desc' },
       });
       if (!llmResponse) {

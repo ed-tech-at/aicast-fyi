@@ -43,15 +43,11 @@ export async function newAudioUUID() {
 }
 
 export async function newUserUUID() {
-  let uuid;
-  let exists = true;
-
-  while (exists) {
-    uuid = uuidv4();
+  while (true) {
+    const uuid = uuidv4();
     const existing = await prisma.user.findUnique({ where: { id: uuid } });
-    if (!existing) exists = false;
+    if (!existing) return uuid;
   }
-  return uuid;
 }
 
 

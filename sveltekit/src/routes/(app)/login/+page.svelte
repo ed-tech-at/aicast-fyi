@@ -197,7 +197,8 @@ if (browser) {
 
 <div class="registerBg">
   <div class="registerBlock">
-      <h2>Login</h2>
+      <a href="/">Back to role selection</a>
+      <h2>Teacher / Lecturer login</h2>
       {#if error}
           <div class="error-message">{error}</div>
       {/if}

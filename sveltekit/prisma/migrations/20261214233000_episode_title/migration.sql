@@ -1,0 +1,2 @@
+ALTER TABLE "Episode"
+ADD COLUMN "title" TEXT;

@@ -1,5 +1,5 @@
 // /src/lib/server/jwt.ts
-import jwt from 'jsonwebtoken';
+import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '$env/dynamic/private';
 import { redirect, type Cookies } from '@sveltejs/kit';
 
@@ -11,13 +11,32 @@ export interface JwtUserPayload {
   isAdmin: number;
 }
 
-export function createJWT(payload: JwtUserPayload, expiresIn = '7d') {
+export interface ParticipantJwtPayload {
+  participantId: string;
+  trackId: string;
+}
+
+export function createJWT(payload: JwtUserPayload, expiresIn: SignOptions['expiresIn'] = '7d') {
   return jwt.sign(payload, JWT_SECRET, { expiresIn });
 }
 
 export function verifyJWT(token: string): JwtUserPayload | null {
   try {
     return jwt.verify(token, JWT_SECRET) as JwtUserPayload;
+  } catch {
+    return null;
+  }
+}
+
+export function createParticipantJWT(payload: ParticipantJwtPayload, expiresIn: SignOptions['expiresIn'] = '30d') {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn });
+}
+
+export function verifyParticipantJWT(token: string): ParticipantJwtPayload | null {
+  try {
+    const payload = jwt.verify(token, JWT_SECRET) as jwt.JwtPayload & Partial<ParticipantJwtPayload>;
+    if (typeof payload.participantId !== 'string' || typeof payload.trackId !== 'string') return null;
+    return { participantId: payload.participantId, trackId: payload.trackId };
   } catch {
     return null;
   }

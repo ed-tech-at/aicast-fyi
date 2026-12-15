@@ -15,17 +15,18 @@ const AUDIO_DIR = path.join(process.cwd(), 'data', 'audio'); // Directory for st
 import { env } from '$env/dynamic/private';
 
 import {newAudioUUID} from './utils';
+import type { Audio } from '@prisma/client';
 
 // Ensure the directory exists
 if (!fs.existsSync(AUDIO_DIR)) {
     fs.mkdirSync(AUDIO_DIR, { recursive: true });
 }
 
-export async function checkAudioForTextAndVoice(
+export async function findAudioForTextAndVoice(
     text: string,
     voiceId: string,
     hashTextGiven: string | null = null
-): Promise<string | null> {
+): Promise<Audio | null> {
 
 
     let hashedText = hashString(text);
@@ -34,10 +35,6 @@ export async function checkAudioForTextAndVoice(
         hashedText = hashTextGiven;
     }
 
-
-    console.log('checkAudioForTextAndVoice: text', text);
-    console.log('voiceId', voiceId);
-    console.log('hashedText', hashedText);
 
     const existingAudio = await prisma.audio.findFirst({
         where: {
@@ -48,7 +45,7 @@ export async function checkAudioForTextAndVoice(
 
     // console.log('existingAudio', existingAudio);
 
-    if (existingAudio != null) {
+    if (existingAudio?.folder) {
 
         
         // console.log('existingAudio.folder', existingAudio.folder);
@@ -57,14 +54,26 @@ export async function checkAudioForTextAndVoice(
         const existingAudioPath = path.join(AUDIO_DIR, existingAudio.folder, `${existingAudio.id}.mp3`);
 
 
-        console.log(`1YES Returning existing audio file: ${existingAudioPath}`);
         if (fs.existsSync(existingAudioPath)) {
-            // console.log(`Returning existing audio file: ${existingAudioPath}`);
-            return `${existingAudio.folder}/${existingAudio.id}.mp3`; // Return the existing file
+            return existingAudio;
         }
 
     }
     return null; // No existing audio found
+}
+
+export async function checkAudioForTextAndVoice(
+    text: string,
+    voiceId: string,
+    hashTextGiven: string | null = null
+): Promise<string | null> {
+    const existingAudio = await findAudioForTextAndVoice(text, voiceId, hashTextGiven);
+
+    if (!existingAudio?.folder) {
+        return null;
+    }
+
+    return `${existingAudio.folder}/${existingAudio.id}.mp3`;
 }
 
 /**
@@ -81,8 +90,9 @@ export async function checkAudioForTextAndVoice(
 export async function generateAudio(
     text: string,
     voiceId: string,
-    voiceInt: number,
-    segmentId: string
+    voiceInt: number | null,
+    segmentId: string,
+    languageCode: string | null = null
 ): Promise<{filename: string; cached: boolean}> {
     try {
         if (!text || !voiceId || !segmentId) {
@@ -106,7 +116,7 @@ export async function generateAudio(
         // return;
 
         // Generate and save new audio if not found
-        const newFile = await generateAndSaveAudio(text, voiceId, voiceInt, segmentId);
+        const newFile = await generateAndSaveAudio(text, voiceId, voiceInt, segmentId, languageCode);
 
 
 
@@ -130,11 +140,12 @@ export async function generateAudio(
 export async function  generateAndSaveAudio(
     text: string,
     voiceId: string,
-    voiceInt: number,
+    voiceInt: number | null,
     // language_code: string,
     // previous_text: string,
     // next_text: string,
-    segmentId: string
+    segmentId: string,
+    languageCodeGiven: string | null = null
 ): Promise<string> {
     try {
         // Create a new audio record in the database
@@ -144,11 +155,10 @@ export async function  generateAndSaveAudio(
         const currentDate = new Date();
         const yearMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
 
-        const voice = await prisma.voice.findFirst({
-            where: {
-                voiceInt: voiceInt
-            }
-        });
+        const voice = voiceInt === null
+            ? await prisma.voice.findFirst({ where: { voice_id: voiceId } })
+            : await prisma.voice.findUnique({ where: { voiceInt } });
+        const languageCode = voice?.language_code ?? languageCodeGiven;
 
         const segment = await prisma.segment.findUnique({
             where: { id: segmentId },
@@ -167,8 +177,6 @@ export async function  generateAndSaveAudio(
             throw new Error('API key is required for ElevenLabs API');
         }
 
-        console.log('apiKey', apiKey);
-
         console.log('voice', voice);
     
 
@@ -181,7 +189,7 @@ export async function  generateAndSaveAudio(
                 text: text,
                 // previousText: previous_text,
                 // nextText: next_text,
-                language_code: voice?.language_code,
+                language_code: languageCode,
                 id: newAudioId
             }
         });
@@ -204,8 +212,8 @@ export async function  generateAndSaveAudio(
                 text: text,
                 voice_id: voiceId,
                 // model_id: "eleven_monolingual_v1",
-                language_code: voice?.language_code,
-                model_id: "eleven_v2_5_flash",
+                language_code: languageCode,
+                model_id: "eleven_flash_v2_5",
                 output_format: "mp3"
             })
         });
@@ -216,9 +224,8 @@ export async function  generateAndSaveAudio(
             console.error('text', text);
             console.error('voiceId', voiceId);
             console.error('voice', voice);
-            console.error('language_code', voice?.language_code);
-            console.error('model_id', "eleven_v2_5_flash");
-            console.error('apiKey', apiKey);
+            console.error('language_code', languageCode);
+            console.error('model_id', "eleven_flash_v2_5");
             throw new Error(`Failed to generate audio: ${response.statusText}`);
         }
 

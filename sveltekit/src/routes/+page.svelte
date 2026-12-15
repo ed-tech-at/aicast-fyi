@@ -1,40 +1,58 @@
 <script lang="ts">
   import Footer from '$lib/Footer.svelte';
-
-
 </script>
 
-<main>
-
-<div
-style="text-align: center; font-family: 'Arial'">
-
-  <h1>aicast.fyi</h1>
-  <img src="/logo/aicast_v1-anim.svg" alt="aicast.fyi" width="25%" />
-
-  <div style="text-align: left;">
+<main class="home">
+  <header>
+    <h1>aicast.fyi</h1>
+    <img src="/logo/aicast_v1-anim.svg" alt="aicast.fyi" width="180" />
     <h2>Personalized Educational Podcasts</h2>
-    
     <p>We combine instructor-defined content with AI personalization.</p>
+  </header>
 
+  <section class="access-options" aria-label="Choose your access type">
+    <article>
+      <h2>Student / Guest</h2>
+      <p>Open a Track shared by your lecturer and continue with your Student ID or a generated guest code.</p>
+      <a class="button" href="/student">Continue as Student / Guest</a>
+    </article>
 
-    <hr style="margin: 3rem;" />
-    <h2>Want to create your own aicast?</h2>
-    <p>
-      You can register for free and create your own personalized podcasts. <a href="/register" class="button small">Register here</a>
-      
-    </p>
-    <p>
-      This software is open-source, and you can find the code on <a href="https://github.com/ed-tech-at/aicast-fyi" target="_blank">GitHub</a>.
+    <article>
+      <h2>Teacher / Lecturer</h2>
+      <p>Sign in to create Tracks, manage learning content, and review generated episodes.</p>
+      <a class="button" href="/login">Teacher login</a>
+      <p>New to aicast? <a href="/register">Register as a teacher</a>.</p>
+    </article>
+  </section>
 
-      You can use our aicast.fyi server for free, but you have to provide your own API keys from <a href="https://platform.openai.com/" target="_blank">OpenAI</a> and <a href="https://elevenlabs.io/" target="_blank">ElevenLabs</a>. At the repository, you can find instructions on how to set up your own server running on docker.
-    </p>
-
-  </div>
-
-
-  
-</div>
+  <p class="repository-link">This software is open source. Find the code on <a href="https://github.com/ed-tech-at/aicast-fyi" target="_blank" rel="noreferrer">GitHub</a>.</p>
 </main>
 
 <Footer />
+
+<style>
+  .home {
+    max-width: 62rem;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .access-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.25rem;
+    margin: 3rem 0;
+    text-align: left;
+  }
+
+  .access-options article {
+    padding: 1.5rem;
+    border: 1px solid #d7c6ec;
+    border-radius: 0.75rem;
+    background: #fcfaff;
+  }
+
+  .repository-link {
+    margin-top: 2rem;
+  }
+</style>

@@ -5,6 +5,7 @@ import { prisma } from '$lib/server/db'
 
 
 import { error } from '@sveltejs/kit';
+import { choosePedagogicalVoices, getPreferredVoiceId, listElevenLabsVoices, type ElevenLabsVoiceOption } from '$lib/server/elevenlabs';
 
 
 export const load: PageServerLoad = async ({ params }) => {
@@ -15,8 +16,12 @@ export const load: PageServerLoad = async ({ params }) => {
     where: { email },
   });
 
-  let track = await prisma.track.findFirst({
-    where: { userId: user?.id, URL: trackUrl },
+  if (!user) {
+    throw error(404, 'Track not found');
+  }
+
+  const track = await prisma.track.findFirst({
+    where: { userId: user.id, URL: trackUrl },
     include: {
       apiKeyAudio: {
         include: {
@@ -31,24 +36,38 @@ export const load: PageServerLoad = async ({ params }) => {
   }
 
   // Safely check if accessCode exists and has a length
-  const accessCodeRequired = track.accessCode && track.accessCode.length > 0;
+  const accessCodeRequired = Boolean(track.accessCode && track.accessCode.length > 0);
 
   // Mask the access code for security
   
-  const voices = track.apiKeyAudio?.voices || [];
+  const configuredVoices: ElevenLabsVoiceOption[] = (track.apiKeyAudio?.voices || [])
+    .filter((voice) => Boolean(voice.voice_id))
+    .map((voice) => ({
+      voiceInt: voice.voiceInt,
+      voice_id: voice.voice_id as string,
+      displayName: voice.displayName || voice.voice_id as string,
+      language_code: voice.language_code,
+    }));
+  let accountVoices: ElevenLabsVoiceOption[] = [];
+  if (track.apiKeyAudio?.key) {
+    try {
+      accountVoices = await listElevenLabsVoices(track.apiKeyAudio.key);
+    } catch (voiceError) {
+      console.error('Could not load ElevenLabs voice options:', voiceError);
+    }
+  }
+  const preferredVoiceId = getPreferredVoiceId(configuredVoices, accountVoices);
+  const voices = choosePedagogicalVoices(configuredVoices, accountVoices, preferredVoiceId);
 
   // keep from track only title, desc and id
-  track = {
-    id: track.id,
-    title: track.title,
-    desc: track.desc,
-  };
-
-
   return {
     email,
     trackUrl,
-    track,
+    track: {
+      id: track.id,
+      title: track.title,
+      desc: track.desc,
+    },
     voices,
     accessCodeRequired,
   };
